@@ -171,7 +171,10 @@ const QuestionnaireList: React.FC<{ experiment: Experiment }> = ({ experiment })
                     <td data-label="Internal name" className="rc-mono rc-small">
                       {questionnaire.identifier || <span className="rc-muted">—</span>}
                     </td>
-                    <td data-label="Interaction type">{questionnaire.interactionType?.name ?? '—'}</td>
+                    <td data-label="Interaction type">
+                      {questionnaire.interactionType?.name ?? '—'}
+                      {questionnaire.species && <span className="rc-muted"> · {questionnaire.species.commonName || questionnaire.species.name}</span>}
+                    </td>
                     <td data-label="Questions" className="rc-table__num">
                       {questionCount === 0 ? <span className="rc-hub__warn">0 · add questions</span> : formatCount(questionCount)}
                     </td>

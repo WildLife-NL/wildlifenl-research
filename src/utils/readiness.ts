@@ -56,6 +56,7 @@ export const getReadiness = (experiment: Experiment, questionnaires: Questionnai
     const questionCount = questionnaire.questions?.length ?? 0;
     const linked = linkedMessages(questionnaire, messages).length;
     const interaction = questionnaire.interactionType?.name ? `Interaction type ${questionnaire.interactionType.name}` : 'No interaction type';
+    const species = questionnaire.species ? ` · ${questionnaire.species.commonName || questionnaire.species.name} only` : '';
     if (questionCount === 0) {
       items.push({
         id: `questionnaire-${questionnaire.ID}`,
@@ -69,7 +70,7 @@ export const getReadiness = (experiment: Experiment, questionnaires: Questionnai
         id: `questionnaire-${questionnaire.ID}`,
         state: 'done',
         title: `${questionnaire.name} · ${pluralize(questionCount, 'question')}`,
-        text: `${interaction}${linked ? ` · ${pluralize(linked, 'answer-triggered message')} linked` : ''}.`,
+        text: `${interaction}${species}${linked ? ` · ${pluralize(linked, 'answer-triggered message')} linked` : ''}.`,
         action: { label: 'Open', to: `/questionnaire/${questionnaire.ID}` },
       });
     }

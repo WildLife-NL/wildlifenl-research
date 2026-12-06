@@ -9,6 +9,7 @@ import * as questionnaireService from '../../services/questionnaireService';
 import * as experimentService from '../../services/experimentService';
 import * as messageService from '../../services/messageService';
 import * as interactionTypeService from '../../services/interactionTypeService';
+import * as speciesService from '../../services/speciesService';
 import { Experiment } from '../../types/experiment';
 import { Message } from '../../types/message';
 import { User } from '../../types/user';
@@ -82,7 +83,11 @@ describe('Questionnaire builder - Unit Tests', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.spyOn(questionnaireService, 'getQuestionnaireByID').mockResolvedValue(JSON.parse(JSON.stringify(questionnaire)));
     jest.spyOn(experimentService, 'getExperiments').mockResolvedValue([experiment]);
-    jest.spyOn(interactionTypeService, 'getAllInteractions').mockResolvedValue([]);
+    jest.spyOn(interactionTypeService, 'getAllInteractions').mockResolvedValue([{ ID: '1', name: 'Sighting', description: '' }]);
+    jest.spyOn(speciesService, 'getAllSpecies').mockResolvedValue([
+      { ID: 'species-1', name: 'Capreolus capreolus', commonName: 'Roe deer', advice: '', category: '' },
+      { ID: 'species-2', name: 'Sus scrofa', commonName: 'Wild boar', advice: '', category: '' },
+    ]);
     messagesSpy = jest.spyOn(messageService, 'getMessagesByExperimentID').mockResolvedValue([]);
     deleteAnswerSpy = jest.spyOn(answerService, 'deleteAnswer').mockResolvedValue();
     deleteQuestionSpy = jest.spyOn(questionService, 'deleteQuestion').mockResolvedValue();
@@ -148,6 +153,43 @@ describe('Questionnaire builder - Unit Tests', () => {
 
     renderBuilder();
     expect(await screen.findByText(/at least 5 characters each/)).toBeInTheDocument();
+  });
+
+  test('EDIT DETAILS SENDS THE CHOSEN SPECIES, AND LEAVES IT OUT ONCE CLEARED', async () => {
+    jest.spyOn(schemaService, 'getMinLength').mockResolvedValue(5);
+    const updateSpy = jest.spyOn(questionnaireService, 'updateQuestionnaireByID').mockResolvedValue(questionnaire);
+
+    renderBuilder();
+    fireEvent.click(await screen.findByTestId('edit-questionnaire-button'));
+    const speciesInput = await screen.findByTestId('questionnaire-species-input');
+    fireEvent.focus(speciesInput);
+    fireEvent.mouseDown(await screen.findByRole('option', { name: /Wild boar/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
+
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(1));
+    expect(updateSpy.mock.calls[0][1]).toEqual({
+      experimentID: 'experiment-1',
+      name: 'Test questionnaire',
+      identifier: 'test-q',
+      interactionTypeID: '1',
+      speciesID: 'species-2',
+    });
+
+    fireEvent.click(await screen.findByTestId('edit-questionnaire-button'));
+    fireEvent.change(await screen.findByTestId('questionnaire-species-input'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
+
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(2));
+    expect(updateSpy.mock.calls[1][1]).not.toHaveProperty('speciesID');
+  });
+
+  test('SHOWS THE SPECIES OF A QUESTIONNAIRE FOR ONE SPECIES', async () => {
+    jest.spyOn(schemaService, 'getMinLength').mockResolvedValue(5);
+    const forRoeDeer = { ...questionnaire, species: { ID: 'species-1', name: 'Capreolus capreolus', commonName: 'Roe deer' } };
+    jest.spyOn(questionnaireService, 'getQuestionnaireByID').mockResolvedValue(JSON.parse(JSON.stringify(forRoeDeer)));
+
+    renderBuilder();
+    expect(await screen.findByText(/Species Roe deer/)).toBeInTheDocument();
   });
 
   test('KEEPS QUESTIONS ADDED WHILE THE QUESTIONNAIRE IS STILL LOADING', async () => {

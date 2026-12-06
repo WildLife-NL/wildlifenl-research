@@ -1,13 +1,25 @@
-// Questionnaire name, internal name and interaction type, used by New questionnaire, Edit details and Clone
+// Questionnaire name, internal name, interaction type and optional species, used by New questionnaire, Edit details and Clone
+import { useMemo } from 'react';
 import { InteractionType } from '../types/interactiontype';
+import { Species } from '../types/species';
 import { minLengthHint } from '../hooks/useMinLengths';
+import Combobox from './ui/Combobox';
 import { Field } from './ui/Layout';
 
 export interface QuestionnaireDetailsValues {
   name: string;
   identifier: string;
   interactionTypeID: string;
+  speciesID: string;
 }
+
+// Request fields for add, update and clone, speciesID is left out when the questionnaire is for every species
+export const questionnaireDetailsPayload = (values: QuestionnaireDetailsValues) => ({
+  name: values.name.trim(),
+  identifier: values.identifier.trim(),
+  interactionTypeID: values.interactionTypeID,
+  ...(values.speciesID ? { speciesID: values.speciesID } : {}),
+});
 
 export type QuestionnaireDetailsErrors = Partial<Record<keyof QuestionnaireDetailsValues, string>>;
 
@@ -30,6 +42,7 @@ interface QuestionnaireDetailsFormProps {
   onChange: (values: QuestionnaireDetailsValues) => void;
   errors: QuestionnaireDetailsErrors;
   interactionTypes: InteractionType[];
+  species: Species[];
   nameMinLength?: number;
   interactionAs?: 'cards' | 'select';
 }
@@ -40,10 +53,18 @@ const QuestionnaireDetailsForm: React.FC<QuestionnaireDetailsFormProps> = ({
   onChange,
   errors,
   interactionTypes,
+  species,
   nameMinLength,
   interactionAs = 'select',
 }) => {
   const set = (key: keyof QuestionnaireDetailsValues, value: string) => onChange({ ...values, [key]: value });
+  const speciesOptions = useMemo(
+    () =>
+      species
+        .map((candidate) => ({ value: candidate.ID, label: candidate.commonName || candidate.name, secondary: candidate.commonName ? `(${candidate.name})` : undefined }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [species]
+  );
 
   return (
     <div className="rc-stack">
@@ -123,6 +144,25 @@ const QuestionnaireDetailsForm: React.FC<QuestionnaireDetailsFormProps> = ({
           )}
         </Field>
       )}
+
+      <Field
+        id={`${idPrefix}-species`}
+        label="Species"
+        hint="optional"
+        help="Only reports of this species receive the questionnaire. Leave empty for every species. Search by common or scientific name."
+      >
+        {(control) => (
+          <Combobox
+            id={control.id}
+            aria-describedby={control['aria-describedby']}
+            options={speciesOptions}
+            value={values.speciesID}
+            onChange={(value) => set('speciesID', value)}
+            placeholder={species.length ? 'Every species' : 'Loading species…'}
+            testId="questionnaire-species-input"
+          />
+        )}
+      </Field>
     </div>
   );
 };

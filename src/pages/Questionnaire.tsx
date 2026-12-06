@@ -5,10 +5,12 @@ import { Questionnaire as QuestionnaireType, UpdatedQuestionnaire } from '../typ
 import { Experiment } from '../types/experiment';
 import { InteractionType } from '../types/interactiontype';
 import { Message } from '../types/message';
+import { Species } from '../types/species';
 import { getQuestionnaireByID, deleteQuestionnaireWithChildren, updateQuestionnaireByID, cloneQuestionnaire } from '../services/questionnaireService';
 import { getExperiments, getMyExperiments } from '../services/experimentService';
 import { getMessagesByExperimentID } from '../services/messageService';
 import { getAllInteractions } from '../services/interactionTypeService';
+import { getAllSpecies } from '../services/speciesService';
 import { getMinLength } from '../services/schemaService';
 import { useCurrentUser } from '../context/UserContext';
 import { useMinLengths } from '../hooks/useMinLengths';
@@ -17,6 +19,7 @@ import { hubCrumbs, hubPath } from '../components/ExperimentHeader';
 import { ExperimentNotFound } from '../components/ExperimentPage';
 import QuestionCard from '../components/QuestionCard';
 import QuestionnaireDetailsForm, {
+  questionnaireDetailsPayload,
   QuestionnaireDetailsErrors,
   QuestionnaireDetailsValues,
   validateQuestionnaireDetails,
@@ -122,6 +125,7 @@ const QuestionnaireBuilder: React.FC = () => {
   const [experiment, setExperiment] = useState<Experiment | null>(stateExperiment ?? stateQuestionnaire?.experiment ?? null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [interactionTypes, setInteractionTypes] = useState<InteractionType[]>([]);
+  const [species, setSpecies] = useState<Species[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -143,7 +147,7 @@ const QuestionnaireBuilder: React.FC = () => {
   const [editOpen, setEditOpen] = useState(false);
   const [cloneOpen, setCloneOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [details, setDetails] = useState<QuestionnaireDetailsValues>({ name: '', identifier: '', interactionTypeID: '' });
+  const [details, setDetails] = useState<QuestionnaireDetailsValues>({ name: '', identifier: '', interactionTypeID: '', speciesID: '' });
   const [detailErrors, setDetailErrors] = useState<QuestionnaireDetailsErrors>({});
   const [dialogError, setDialogError] = useState<string | null>(null);
   const [dialogBusy, setDialogBusy] = useState(false);
@@ -204,6 +208,9 @@ const QuestionnaireBuilder: React.FC = () => {
     getAllInteractions()
       .then(setInteractionTypes)
       .catch((error) => console.error('Failed to fetch interaction types:', error));
+    getAllSpecies()
+      .then(setSpecies)
+      .catch((error) => console.error('Failed to fetch species:', error));
   }, []);
 
   const permissions = experiment ? getExperimentPermissions(experiment, user) : null;
@@ -378,7 +385,12 @@ const QuestionnaireBuilder: React.FC = () => {
 
   const openEdit = () => {
     if (!questionnaire) return;
-    setDetails({ name: questionnaire.name, identifier: questionnaire.identifier ?? '', interactionTypeID: questionnaire.interactionType?.ID ?? '' });
+    setDetails({
+      name: questionnaire.name,
+      identifier: questionnaire.identifier ?? '',
+      interactionTypeID: questionnaire.interactionType?.ID ?? '',
+      speciesID: questionnaire.species?.ID ?? '',
+    });
     setDetailErrors({});
     setDialogError(null);
     setEditOpen(true);
@@ -386,7 +398,12 @@ const QuestionnaireBuilder: React.FC = () => {
 
   const openClone = async () => {
     if (!questionnaire) return;
-    setDetails({ name: `Copy of ${questionnaire.name}`, identifier: questionnaire.identifier ?? '', interactionTypeID: questionnaire.interactionType?.ID ?? '' });
+    setDetails({
+      name: `Copy of ${questionnaire.name}`,
+      identifier: questionnaire.identifier ?? '',
+      interactionTypeID: questionnaire.interactionType?.ID ?? '',
+      speciesID: questionnaire.species?.ID ?? '',
+    });
     setDetailErrors({});
     setDialogError(null);
     setCloneTargetID('');
@@ -423,12 +440,7 @@ const QuestionnaireBuilder: React.FC = () => {
       return;
     }
 
-    const updatedData: UpdatedQuestionnaire = {
-      name: details.name.trim(),
-      identifier: details.identifier.trim(),
-      experimentID: experiment.ID,
-      interactionTypeID: details.interactionTypeID,
-    };
+    const updatedData: UpdatedQuestionnaire = { experimentID: experiment.ID, ...questionnaireDetailsPayload(details) };
     try {
       await updateQuestionnaireByID(questionnaire.ID, updatedData);
       const fresh = await getQuestionnaireByID(questionnaire.ID);
@@ -457,12 +469,7 @@ const QuestionnaireBuilder: React.FC = () => {
     }
 
     try {
-      const clone = await cloneQuestionnaire(questionnaire.ID, {
-        experimentID: cloneTargetID,
-        name: details.name.trim(),
-        identifier: details.identifier.trim(),
-        interactionTypeID: details.interactionTypeID,
-      });
+      const clone = await cloneQuestionnaire(questionnaire.ID, { experimentID: cloneTargetID, ...questionnaireDetailsPayload(details) });
       setCloneOpen(false);
       navigate(`/questionnaire/${clone.ID}`, {
         state: {
@@ -562,6 +569,7 @@ const QuestionnaireBuilder: React.FC = () => {
           eyebrow={
             <>
               Questionnaire · Interaction type {questionnaire.interactionType?.name ?? '—'}
+              {questionnaire.species && <> · Species {questionnaire.species.commonName || questionnaire.species.name}</>}
               {questionnaire.identifier && (
                 <>
                   {' '}
@@ -772,6 +780,7 @@ const QuestionnaireBuilder: React.FC = () => {
           onChange={setDetails}
           errors={detailErrors}
           interactionTypes={interactionTypes}
+          species={species}
           nameMinLength={nameHints['Questionnaire.name']}
         />
       </Dialog>
@@ -815,6 +824,7 @@ const QuestionnaireBuilder: React.FC = () => {
           onChange={setDetails}
           errors={detailErrors}
           interactionTypes={interactionTypes}
+          species={species}
           nameMinLength={nameHints['Questionnaire.name']}
         />
       </Dialog>

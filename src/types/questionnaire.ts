@@ -1,6 +1,7 @@
 import { Experiment } from "./experiment";
 import { InteractionType } from "./interactiontype";
 import { Question } from "./question";
+import { Species } from "./species";
 
 export interface Questionnaire{
   ID: string;
@@ -10,6 +11,7 @@ export interface Questionnaire{
   interactionType: InteractionType
   name: string;
   questions: Array<Question>;
+  species?: Species | null; // set when only reports of this species receive the questionnaire
 }
 
 export interface AddQuestionnaire{
@@ -17,6 +19,7 @@ export interface AddQuestionnaire{
   identifier: string;
   interactionTypeID: string;
   name: string;
+  speciesID?: string; // left out for every species
 }
 
 export interface UpdatedQuestionnaire{
@@ -24,4 +27,5 @@ export interface UpdatedQuestionnaire{
   identifier: string;
   interactionTypeID: string;
   name: string;
+  speciesID?: string; // left out clears the species
 }

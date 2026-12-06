@@ -3,8 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import '../styles/ExperimentCreation.css';
 import { AddQuestionnaire } from '../types/questionnaire';
 import { InteractionType } from '../types/interactiontype';
+import { Species } from '../types/species';
 import { addQuestionnaire } from '../services/questionnaireService';
 import { getAllInteractions } from '../services/interactionTypeService';
+import { getAllSpecies } from '../services/speciesService';
 import { getMinLength } from '../services/schemaService';
 import { useCurrentUser } from '../context/UserContext';
 import { useExperiment } from '../hooks/useExperiment';
@@ -13,6 +15,7 @@ import { useMinLengths } from '../hooks/useMinLengths';
 import { useDocumentTitle } from '../hooks/usePageChrome';
 import { hubCrumbs, hubPath } from '../components/ExperimentHeader';
 import QuestionnaireDetailsForm, {
+  questionnaireDetailsPayload,
   QuestionnaireDetailsErrors,
   QuestionnaireDetailsValues,
   validateQuestionnaireDetails,
@@ -33,16 +36,20 @@ const QuestionnaireCreation: React.FC = () => {
   const { hints } = useMinLengths([['Questionnaire', 'name']]);
   useDocumentTitle('New questionnaire');
 
-  const [values, setValues] = useState<QuestionnaireDetailsValues>({ name: '', identifier: '', interactionTypeID: '' });
+  const [values, setValues] = useState<QuestionnaireDetailsValues>({ name: '', identifier: '', interactionTypeID: '', speciesID: '' });
   const [errors, setErrors] = useState<QuestionnaireDetailsErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [interactionTypes, setInteractionTypes] = useState<InteractionType[]>([]);
+  const [species, setSpecies] = useState<Species[]>([]);
 
   useEffect(() => {
     getAllInteractions()
       .then(setInteractionTypes)
       .catch((error) => console.error('Failed to fetch interaction types:', error));
+    getAllSpecies()
+      .then(setSpecies)
+      .catch((error) => console.error('Failed to fetch species:', error));
   }, []);
 
   const requiredFilled = [values.name.trim(), values.interactionTypeID].filter(Boolean).length;
@@ -69,12 +76,7 @@ const QuestionnaireCreation: React.FC = () => {
       return;
     }
 
-    const questionnaireData: AddQuestionnaire = {
-      experimentID,
-      name: values.name.trim(),
-      identifier: values.identifier.trim(),
-      interactionTypeID: values.interactionTypeID,
-    };
+    const questionnaireData: AddQuestionnaire = { experimentID, ...questionnaireDetailsPayload(values) };
 
     try {
       const created = await addQuestionnaire(questionnaireData);
@@ -126,6 +128,7 @@ const QuestionnaireCreation: React.FC = () => {
               onChange={setValues}
               errors={errors}
               interactionTypes={interactionTypes}
+              species={species}
               nameMinLength={hints['Questionnaire.name']}
               interactionAs="cards"
             />
