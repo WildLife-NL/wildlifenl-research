@@ -57,7 +57,6 @@ const RULE_FIELDS: [string, string][] = [
 
 const PASS_LINES: Record<string, string> = {
   text: 'Every question has text',
-  description: 'Every question has a description',
   answers: 'Every multiple-choice question has written answers',
   flow: 'Every follow-up points to a later question',
   pattern: 'Every pattern is a valid regular expression',
@@ -535,7 +534,7 @@ const QuestionnaireBuilder: React.FC = () => {
     ? `The experiment ended on ${formatDate(experiment.end)}. You can still clone this questionnaire into an upcoming experiment.`
     : `The experiment went live on ${formatDate(experiment.start)}. You can still clone this questionnaire into an upcoming experiment.`;
 
-  const checkCategories = ['text', 'description', 'answers', 'flow', 'pattern', 'links'] as const;
+  const checkCategories = ['text', 'answers', 'flow', 'pattern', 'links'] as const;
   const checkLines: { key: string; kind: 'pass' | 'error' | 'suggestion'; text: string }[] = [];
   checkCategories.forEach((category) => {
     const found = errors.filter((issue: Issue) => issue.check === category);

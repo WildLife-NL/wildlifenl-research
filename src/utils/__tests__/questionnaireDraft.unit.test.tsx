@@ -88,6 +88,13 @@ describe('questionnaireDraft', () => {
     );
   });
 
+  test('A QUESTION WITHOUT A DESCRIPTION IS VALID AND SAVES AN EMPTY ONE', () => {
+    const draft = toDraft(questionnaire);
+    draft.forEach((question) => (question.description = '  '));
+    expect(validateDraft(draft, { question: 5, answer: 5 })).toEqual([]);
+    expect(toAddQuestions(draft).map((question) => question.description)).toEqual(['', '']);
+  });
+
   test('FLOW AND PATTERN TESTER', () => {
     expect(flowSummary(toDraft(questionnaire))).toEqual([
       { key: 'question-1', text: 'Which animal did you see?', detail: 'A → 2' },

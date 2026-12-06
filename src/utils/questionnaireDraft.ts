@@ -33,12 +33,12 @@ export interface OriginalIds {
   answerIDs: string[];
 }
 
-export type IssueField = 'text' | 'description' | 'position' | 'answers' | 'answer' | 'next' | 'pattern' | 'links';
+export type IssueField = 'text' | 'position' | 'answers' | 'answer' | 'next' | 'pattern' | 'links';
 
 export interface Issue {
   id: string;
   level: 'error' | 'suggestion';
-  check: 'text' | 'description' | 'answers' | 'flow' | 'pattern' | 'links' | 'empty';
+  check: 'text' | 'answers' | 'flow' | 'pattern' | 'links' | 'empty';
   questionKey?: string;
   answerKey?: string;
   field?: IssueField;
@@ -183,17 +183,6 @@ export const validateDraft = (draft: DraftQuestion[], rules: MinLengthRules, lin
         questionKey: question.key,
         field: 'text',
         message: `${label} needs at least ${rules.question} characters, the API rejects shorter questions.`,
-      });
-    }
-
-    if (!question.description.trim()) {
-      issues.push({
-        id: `${question.key}-description`,
-        level: 'error',
-        check: 'description',
-        questionKey: question.key,
-        field: 'description',
-        message: `${label} needs a description, the API requires one.`,
       });
     }
 

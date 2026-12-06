@@ -211,7 +211,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
           />
         )}
       </Field>
-      <Field id={`${baseId}-description`} label="Description" hint="shown under the question" error={fieldError('description')}>
+      <Field id={`${baseId}-description`} label="Description" hint="optional, shown under the question">
         {(control) => (
           <input
             {...control}
