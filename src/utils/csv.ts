@@ -6,6 +6,17 @@ export interface TableData {
   rows: string[][];
 }
 
+export interface TableOptions {
+  keepIDs?: string[]; // ID columns this export keeps on top of the linking ones, for example the interactions export's own ID
+}
+
+// The app user and the interaction (one filled-in questionnaire) a row belongs to, the only IDs that link rows together
+const LINKING_ID_COLUMNS = [/^user_?ID$/, /(^|_)interaction_?ID$/, /(^|_)interaction_user_ID$/];
+
+// Other record IDs mean nothing to researchers, so exports leave out every column ending in ID except the linking ones
+export const isLeftOutColumn = (key: string, keepIDs: string[] = []): boolean =>
+  key.endsWith('ID') && !keepIDs.includes(key) && !LINKING_ID_COLUMNS.some((pattern) => pattern.test(key));
+
 // Collects every nested key as one column name joined with "_", for example interaction_location_latitude
 const extractKeys = (obj: any, parentKey: string, keys: Set<string>) => {
   for (const key in obj) {
@@ -21,13 +32,13 @@ const extractKeys = (obj: any, parentKey: string, keys: Set<string>) => {
 };
 
 // Dynamic and nested fields become columns, booleans are written as true or false and null as "null", as the CSV always was
-export const buildTableData = (data: any[] | null | undefined): TableData => {
+export const buildTableData = (data: any[] | null | undefined, options: TableOptions = {}): TableData => {
   if (!data || data.length === 0) return { headers: [], rows: [] };
 
   const allKeys = new Set<string>();
   data.forEach((obj) => extractKeys(obj, '', allKeys));
 
-  const headers = Array.from(allKeys);
+  const headers = Array.from(allKeys).filter((key) => !isLeftOutColumn(key, options.keepIDs));
   const rows = data.map((obj) =>
     headers.map((key) => {
       let value = obj;
@@ -50,9 +61,9 @@ export const escapeCSVValue = (value: unknown): string => {
 };
 
 // CSV text with the raw column names in the first row
-export const toCSV = (data: any[] | null | undefined): string => {
+export const toCSV = (data: any[] | null | undefined, options: TableOptions = {}): string => {
   if (!data || data.length === 0) return '';
-  const { headers, rows } = buildTableData(data);
+  const { headers, rows } = buildTableData(data, options);
   return [headers, ...rows].map((row) => row.map(escapeCSVValue).join(',')).join('\n');
 };
 
@@ -61,8 +72,8 @@ export const exportFileName = (prefix: string, name: string, now: Date = new Dat
   `${prefix}_${slugify(name)}_${todayStamp(now)}.csv`;
 
 // Hands the CSV to the browser as a download
-export const downloadCSV = (fileName: string, data: any[]): void => {
-  const blob = new Blob([toCSV(data)], { type: 'text/csv;charset=utf-8;' });
+export const downloadCSV = (fileName: string, data: any[], options: TableOptions = {}): void => {
+  const blob = new Blob([toCSV(data, options)], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

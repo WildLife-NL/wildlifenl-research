@@ -16,6 +16,7 @@ export interface ExportRequest {
   fileName: string;
   emptyText: string;
   note?: string;
+  keepIDs?: string[]; // see TableOptions, every other ID column is left out
   load: () => Promise<any[]>;
 }
 
@@ -59,7 +60,7 @@ interface ExportPreviewDialogProps {
 
 const ExportPreviewDialog: React.FC<ExportPreviewDialogProps> = ({ preview, onClose }) => {
   const [rawHeaders, setRawHeaders] = useState(false);
-  const table = useMemo(() => buildTableData(preview?.data ?? []), [preview?.data]);
+  const table = useMemo(() => buildTableData(preview?.data ?? [], { keepIDs: preview?.keepIDs }), [preview?.data, preview?.keepIDs]);
 
   if (!preview) return null;
 
@@ -91,7 +92,8 @@ const ExportPreviewDialog: React.FC<ExportPreviewDialogProps> = ({ preview, onCl
         <>
           {ready && total > 0 && (
             <p className="rc-dialog__footer-note">
-              The file contains all {formatCount(total)} rows. Open it in Excel, R or Python, the first row holds the column names.
+              The file contains all {formatCount(total)} rows. Open it in Excel, R or Python, the first row holds the column names. Internal IDs are left out, only the
+              interaction and app user IDs stay so rows can be linked.
             </p>
           )}
           <div className="rc-dialog__footer-actions">
@@ -99,7 +101,7 @@ const ExportPreviewDialog: React.FC<ExportPreviewDialogProps> = ({ preview, onCl
               Close
             </Button>
             {ready && total > 0 && (
-              <Button variant="primary" icon="download" onClick={() => downloadCSV(preview.fileName, preview.data ?? [])} data-testid="download-csv-button">
+              <Button variant="primary" icon="download" onClick={() => downloadCSV(preview.fileName, preview.data ?? [], { keepIDs: preview.keepIDs })} data-testid="download-csv-button">
                 Download CSV
               </Button>
             )}

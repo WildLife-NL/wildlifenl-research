@@ -182,6 +182,7 @@ const Export: React.FC = () => {
       fileName: exportFileName('Interactions', experiment.name),
       emptyText: 'No interactions were reported in the living lab of this experiment during its period.',
       note: 'One row per sighting, damage or collision an app user reported in the living lab during the experiment. Times are shown as the API sends them (UTC).',
+      keepIDs: ['ID'], // the interaction itself, responses link to it
       load: () => getInteractionsByExperimentID(experiment.ID),
     });
 

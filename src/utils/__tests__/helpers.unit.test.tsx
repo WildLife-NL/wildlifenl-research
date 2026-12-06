@@ -104,7 +104,7 @@ describe('csv and column labels', () => {
   ];
 
   test('FLATTENS NESTED KEYS AND KEEPS THE OLD NULL AND BOOLEAN OUTPUT', () => {
-    const table = buildTableData(rows);
+    const table = buildTableData(rows, { keepIDs: ['ID'] });
     expect(table.headers).toEqual(['ID', 'text', 'answer_text', 'extra', 'ok']);
     expect(table.rows[0]).toEqual(['r1', 'Two, fawns', 'Red deer', 'null', 'true']);
   });
@@ -112,8 +112,34 @@ describe('csv and column labels', () => {
   test('ESCAPES VALUES SO THEY STAY IN THEIR COLUMN', () => {
     expect(escapeCSVValue('a,b')).toBe('"a,b"');
     expect(escapeCSVValue('say "hi"')).toBe('"say ""hi"""');
-    expect(toCSV(rows).split('\n')[2]).toBe('r2,"Say ""hi""",Roe deer,null,false');
+    expect(toCSV(rows).split('\n')[2]).toBe('"Say ""hi""",Roe deer,null,false');
     expect(toCSV([])).toBe('');
+  });
+
+  test('LEAVES OUT ID COLUMNS EXCEPT THE APP USER AND THE INTERACTION', () => {
+    const response = {
+      ID: 'response-1',
+      text: '',
+      question: { ID: 'question-1', text: 'Did you see it?', questionnaire: { ID: 'questionnaire-1', experiment: { ID: 'experiment-1', user: { ID: 'researcher-1' } } } },
+      answer: { ID: 'answer-1', text: 'No', nextQuestionID: 'question-2' },
+      interaction: { ID: 'interaction-1', user: { ID: 'app-user-1' }, species: { ID: 'species-1', commonName: 'Roe deer' }, type: { ID: 1, name: 'Sighting' } },
+    };
+    expect(buildTableData([response]).headers).toEqual([
+      'text',
+      'question_text',
+      'answer_text',
+      'interaction_ID',
+      'interaction_user_ID',
+      'interaction_species_commonName',
+      'interaction_type_name',
+    ]);
+    expect(toCSV([response]).split('\n')[0]).not.toMatch(/question_ID|answer_ID|nextQuestionID|experiment_ID|species_ID|researcher/);
+
+    const contact = { contactID: 'c-1', userID: 'app-user-1', animalID: 'a-1', animalName: 'Testing fox', sensorID: 's-1' };
+    expect(buildTableData([contact]).headers).toEqual(['userID', 'animalName']);
+    const alarm = { alarmID: 'al-1', zoneID: 'z-1', interactionID: 'interaction-1', deploymentID: 'd-1' };
+    expect(buildTableData([alarm]).headers).toEqual(['interactionID']);
+    expect(buildTableData([{ ID: 'interaction-1', user: { ID: 'app-user-1' } }], { keepIDs: ['ID'] }).headers).toEqual(['ID', 'user_ID']);
   });
 
   test('FILE NAMES AND HUMAN HEADERS', () => {
