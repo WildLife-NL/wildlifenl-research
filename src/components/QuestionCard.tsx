@@ -20,6 +20,7 @@ interface QuestionCardProps {
   showErrors: boolean;
   linkedByAnswer: Record<string, Message[]>;
   messagesLink: { to: string; state: unknown };
+  answerMinLength?: number; // from the API schema, a hint is only shown when single characters are not allowed
   onToggle: () => void;
   onChange: (question: DraftQuestion) => void;
   onCommitPosition: () => void;
@@ -41,6 +42,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
   showErrors,
   linkedByAnswer,
   messagesLink,
+  answerMinLength,
   onToggle,
   onChange,
   onCommitPosition,
@@ -229,6 +231,7 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
         <div className="rc-qcard__answers" role="group" aria-labelledby={`${baseId}-answers`}>
           <p id={`${baseId}-answers`} className="rc-label">
             Answers
+            {!!answerMinLength && answerMinLength > 1 && <span className="rc-label__hint"> · at least {answerMinLength} characters each</span>}
           </p>
           {fieldError('answers') && <p className="rc-error">{fieldError('answers')}</p>}
           {question.answers.map((answer, index) => {

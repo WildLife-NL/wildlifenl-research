@@ -640,6 +640,7 @@ const QuestionnaireBuilder: React.FC = () => {
                 showErrors={showErrors}
                 linkedByAnswer={linkedByAnswer}
                 messagesLink={messagesLink}
+                answerMinLength={hints['Answer.text']}
                 onToggle={() => toggleExpanded(question.key)}
                 onChange={updateQuestion}
                 onCommitPosition={commitPosition}

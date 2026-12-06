@@ -95,6 +95,13 @@ describe('questionnaireDraft', () => {
     expect(toAddQuestions(draft).map((question) => question.description)).toEqual(['', '']);
   });
 
+  test('SHORT ANSWERS LIKE "No" FOLLOW THE MINIMUM FROM THE API', () => {
+    const draft = toDraft(questionnaire);
+    draft[0].answers[0].text = 'No';
+    expect(validateDraft(draft, { question: 5, answer: 1 })).toEqual([]);
+    expect(validateDraft(draft, { question: 5, answer: 5 }).map((issue) => issue.message)).toEqual(['Answer A of question 1 needs at least 5 characters.']);
+  });
+
   test('FLOW AND PATTERN TESTER', () => {
     expect(flowSummary(toDraft(questionnaire))).toEqual([
       { key: 'question-1', text: 'Which animal did you see?', detail: 'A → 2' },

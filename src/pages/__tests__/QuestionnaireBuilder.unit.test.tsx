@@ -131,6 +131,25 @@ describe('Questionnaire builder - Unit Tests', () => {
     expect(await screen.findByText(/Questionnaire saved/)).toBeInTheDocument();
   });
 
+  test('SAVES A ONE WORD ANSWER WHEN THE API ALLOWS IT', async () => {
+    jest.spyOn(schemaService, 'getMinLength').mockImplementation(async (schema) => (schema === 'Answer' ? 1 : 5));
+
+    renderBuilder();
+    fireEvent.change(await screen.findByTestId('question-1-answer-B'), { target: { value: 'No' } });
+    expect(screen.queryByText(/characters each/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('save-questions-button'));
+
+    await waitFor(() => expect(addQuestionsSpy).toHaveBeenCalled());
+    expect(addQuestionsSpy.mock.calls[0][1][0].answers[1]).toEqual({ index: 2, text: 'No', nextQuestionID: null });
+  });
+
+  test('SHOWS THE ANSWER MINIMUM WHEN THE API NEEDS MORE THAN ONE CHARACTER', async () => {
+    jest.spyOn(schemaService, 'getMinLength').mockResolvedValue(5);
+
+    renderBuilder();
+    expect(await screen.findByText(/at least 5 characters each/)).toBeInTheDocument();
+  });
+
   test('KEEPS QUESTIONS ADDED WHILE THE QUESTIONNAIRE IS STILL LOADING', async () => {
     jest.spyOn(schemaService, 'getMinLength').mockResolvedValue(5);
     let resolveLoad: (value: any) => void = () => undefined;
