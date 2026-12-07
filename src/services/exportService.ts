@@ -78,7 +78,7 @@ export const loadUserLocationRows = async (experimentID: string): Promise<any[]>
 const contactPlace = (location: Location | null | undefined): Location | null =>
   location && !(location.latitude === 90 && location.longitude === 0) ? location : null;
 
-// One row per contact, an empty end means the app user was still within range of the collar when the data was exported
+// One row per contact, an empty end means the app user was still within range of the collar when the data was exported. App users are only known by their ID
 export const toContactRow = (contact: Contact) => {
   const deployment = contact.borneSensorDeployment;
   const animal = deployment?.animal;
@@ -89,7 +89,6 @@ export const toContactRow = (contact: Contact) => {
     start: contact.start,
     end: contact.end ?? '',
     userID: contact.user?.ID,
-    userName: contact.user?.name ?? '',
     animalID: animal?.ID ?? deployment?.animalID ?? '',
     animalName: animal?.name ?? animal?.identifier ?? '',
     species: animal?.species?.name ?? '',
@@ -163,7 +162,6 @@ export const toAlarmRow = (alarm: Alarm) => {
     commonName: species?.commonName ?? '',
     zoneID: alarm.zone?.ID,
     zoneName: alarm.zone?.name,
-    zoneOwner: alarm.zone?.user?.name ?? '',
     latitude: location?.latitude ?? '',
     longitude: location?.longitude ?? '',
     animalID: alarm.animal?.ID ?? '',

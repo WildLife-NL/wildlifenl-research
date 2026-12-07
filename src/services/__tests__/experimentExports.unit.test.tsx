@@ -150,7 +150,6 @@ describe('experiment exports - Unit Tests', () => {
       start: '2026-06-11T09:00:00Z',
       end: '2026-06-11T09:05:00Z',
       userID: 'user-1',
-      userName: 'Testing Reporter',
       animalID: 'animal-1',
       animalName: 'Testing fox',
       species: 'Vulpes vulpes',

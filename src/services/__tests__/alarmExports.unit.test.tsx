@@ -125,12 +125,12 @@ describe('alarm exports - Unit Tests', () => {
       species: 'Vulpes vulpes',
       commonName: 'Vos',
       zoneName: 'Testing zone in lab',
-      zoneOwner: 'Testing Owner',
       animalName: 'Testing fox',
       latitude: '',
       longitude: '',
       deliveredMessages: 1,
     });
+    expect(byId['alarm-animal']).not.toHaveProperty('zoneOwner');
     expect(byId['alarm-detection-in']).toMatchObject({ raisedBy: 'detection', deploymentID: 'Testing-Detector', sensorType: 'visual', latitude: 52.07 });
     expect(byId['alarm-interaction']).toMatchObject({ raisedBy: 'interaction', interactionType: 'Waarneming', latitude: 52.02, longitude: 5.02 });
     expect(byId['alarm-detection-out'].deliveredMessages).toBe(0);

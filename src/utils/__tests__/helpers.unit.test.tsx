@@ -142,6 +142,29 @@ describe('csv and column labels', () => {
     expect(buildTableData([{ ID: 'interaction-1', user: { ID: 'app-user-1' } }], { keepIDs: ['ID'] }).headers).toEqual(['ID', 'user_ID']);
   });
 
+  test('LEAVES OUT APP USER NAMES BUT KEEPS RESEARCHER NAMES', () => {
+    const response = {
+      text: '',
+      question: { text: 'Did you see it?', questionnaire: { experiment: { name: 'Testing experiment', user: { ID: 'researcher-1', name: 'Testing Researcher' } } } },
+      interaction: { ID: 'interaction-1', user: { ID: 'app-user-1', name: 'Testing Reporter' } },
+    };
+    const responseTable = buildTableData([response]);
+    expect(responseTable.headers).toEqual(['text', 'question_text', 'question_questionnaire_experiment_name', 'question_questionnaire_experiment_user_name', 'interaction_ID', 'interaction_user_ID']);
+    expect(toCSV([response])).not.toContain('Testing Reporter');
+
+    const interaction = { ID: 'interaction-1', user: { ID: 'app-user-1', name: 'Testing Reporter' } };
+    expect(buildTableData([interaction], { keepIDs: ['ID'] }).headers).toEqual(['ID', 'user_ID']);
+
+    const conveyance = {
+      user: { ID: 'app-user-1', name: 'Testing Receiver' },
+      message: { name: 'Testing message' },
+      response: { interaction: { ID: 'interaction-1', user: { ID: 'app-user-1', name: 'Testing Receiver' } } },
+      alarm: { zone: { name: 'Testing zone', user: { ID: 'app-user-2', name: 'Testing Zone Owner' } } },
+    };
+    expect(toCSV([conveyance])).not.toMatch(/Testing Receiver|Testing Zone Owner/);
+    expect(buildTableData([conveyance]).headers).toEqual(['user_ID', 'message_name', 'response_interaction_ID', 'response_interaction_user_ID', 'alarm_zone_name']);
+  });
+
   test('FILE NAMES AND HUMAN HEADERS', () => {
     expect(exportFileName('Responses', 'Wild boar road crossings', new Date(2026, 9, 25))).toBe('Responses_Wild-boar-road-crossings_2026-10-25.csv');
     expect(humanizeColumn('answer_text')).toBe('Answer');

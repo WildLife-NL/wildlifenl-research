@@ -13,9 +13,14 @@ export interface TableOptions {
 // The app user and the interaction (one filled-in questionnaire) a row belongs to, the only IDs that link rows together
 const LINKING_ID_COLUMNS = [/^user_?ID$/, /(^|_)interaction_?ID$/, /(^|_)interaction_user_ID$/];
 
-// Other record IDs mean nothing to researchers, so exports leave out every column ending in ID except the linking ones
+// App users are only known by their ID (GDPR): the user an interaction or message belongs to, the reporter of an interaction and the owner of an alarm zone.
+// Researcher names, such as the experiment owner, stay
+const APP_USER_NAME_COLUMNS = [/^user_?[nN]ame$/, /(^|_)interaction_user_name$/, /(^|_)zone_user_name$/];
+
+// Other record IDs mean nothing to researchers, so exports leave out every column ending in ID except the linking ones, and every app user name
 export const isLeftOutColumn = (key: string, keepIDs: string[] = []): boolean =>
-  key.endsWith('ID') && !keepIDs.includes(key) && !LINKING_ID_COLUMNS.some((pattern) => pattern.test(key));
+  (key.endsWith('ID') && !keepIDs.includes(key) && !LINKING_ID_COLUMNS.some((pattern) => pattern.test(key))) ||
+  APP_USER_NAME_COLUMNS.some((pattern) => pattern.test(key));
 
 // Collects every nested key as one column name joined with "_", for example interaction_location_latitude
 const extractKeys = (obj: any, parentKey: string, keys: Set<string>) => {
