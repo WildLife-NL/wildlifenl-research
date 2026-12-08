@@ -1,4 +1,4 @@
-FROM node:20.17.0-alpine AS build 
+FROM node:24.23.0-alpine AS build 
 
 WORKDIR /usr/src/app
 
