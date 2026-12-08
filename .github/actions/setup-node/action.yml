@@ -18,7 +18,7 @@ runs:
         REACT_APP_BASE_URL: ${{ inputs.base_url }}
       uses: actions/setup-node@v3
       with:
-        node-version: 20.17.0
+        node-version: 24.23.0
         cache: 'npm'
 
     - name: Clean npm cache and node_modules
